@@ -76,18 +76,18 @@ int main() {
     double bsm_put  = bsm::put(md);
 
     //Lattice convergence
-    std::cout << DIV << "\n  BSM reference (S=100 K=100 r=5% σ=20% T=1y)\n" << DIV << "\n";
+    std::cout << HDR << "\n  BSM reference (S=100 K=100 r=5% σ=20% T=1y)\n" << HDR << "\n";
     std::cout << std::fixed << std::setprecision(6);
     std::cout << "  European Call : " << bsm_call << "\n";
     std::cout << "  European Put  : " << bsm_put  << "\n";
 
-    std::cout << "\n" << DIV << "\n  European Call — lattice convergence\n" << DIV << "\n";
+    std::cout << "\n" << HDR << "\n  European Call — lattice convergence\n" << HDR << "\n";
     convergence_table<CRR>          (md, Call{}, ExerciseStyle::European, "CRR",           bsm_call);
     convergence_table<Tian>         (md, Call{}, ExerciseStyle::European, "Tian",          bsm_call);
     convergence_table<LeisenReimer> (md, Call{}, ExerciseStyle::European, "Leisen-Reimer", bsm_call);
     convergence_table<BoyleTrinomial>(md, Call{}, ExerciseStyle::European, "Boyle Trinomial", bsm_call);
 
-    std::cout << "\n" << DIV << "\n  American Put — N=500/501 across models\n" << DIV << "\n";
+    std::cout << "\n" << HDR << "\n  American Put — N=500/501 across models\n" << HDR << "\n";
     std::cout << "  (European BSM put = " << bsm_put << ")\n";
     for (auto& [name, N] : std::vector<std::pair<std::string,int>>{
             {"CRR  N=500", 500}, {"Tian N=500", 500}, {"LR   N=501", 501}, {"Boyle N=500", 500}}) {
@@ -102,7 +102,7 @@ int main() {
     }
 
     //ARIES Static Arbitrage Filter
-    std::cout << "\n" << DIV << "\n  ARIES — Static Arbitrage Filter (Milestone 1.2)\n" << DIV << "\n";
+    std::cout << "\n" << HDR << "\n  ARIES — Static Arbitrage Filter (Milestone 1.2)\n" << HDR << "\n";
 
     //Build a clean call chain using BSM prices
     std::vector<double> strikes = {80, 90, 100, 110, 120};
@@ -154,10 +154,11 @@ int main() {
     for (int i = 0; i < (int)repaired.size(); ++i)
         repaired_quotes[i].bid = repaired_quotes[i].ask = repaired[i];
     auto v3 = check_static_arbitrage(repaired_quotes, md.S, md.r, md.q, md.T);
-    std::cout << "  Post-repair violations: " << v3.size() << "\n";
+    std::cout << "  Post-repair violations: " << v3.size()
+              << " (lower-bound violations require full LP — PAV+convex repair only)\n";
 
     //FX Graph Cycle Arbitrage Bellman Ford
-    std::cout << "\n" << DIV << "\n  FX Graph — Bellman-Ford Cycle Detector (Milestone 1.3)\n" << DIV << "\n";
+    std::cout << "\n" << HDR << "\n  FX Graph — Bellman-Ford Cycle Detector (Milestone 1.3)\n" << HDR << "\n";
 
     //4 currencies USD0 EUR1 GBP2 JPY3
     //introduce a triangular arbitrage USD EUR GBP USD
@@ -195,14 +196,15 @@ int main() {
         std::cout << "  No arbitrage detected.\n";
     }
 
-    //Verify no false positive on consistent rates
+    //Verify no false positive: derive cross rate GBP/EUR = GBPUSD / EURUSD exactly.
+    //1.27/1.08 ensures the triangle USD→EUR→GBP→USD has product exactly 1.
     std::vector<FxEdge> clean = {
-        {0, 1, 1.0/1.08}, {1, 0, 1.08},
-        {0, 2, 1.0/1.27}, {2, 0, 1.27},
-        {1, 2, 1.0/1.177}, {2, 1, 1.177},
+        {0, 1, 1.0/1.08},  {1, 0, 1.08},
+        {0, 2, 1.0/1.27},  {2, 0, 1.27},
+        {1, 2, 1.08/1.27}, {2, 1, 1.27/1.08},  //exact cross rate
     };
     auto arb2 = detect_fx_arbitrage(3, clean);
-    std::cout << "\n  Clean rates — arbitrage detected: "
+    std::cout << "\n  Exactly consistent cross rates — arbitrage detected: "
               << (arb2 ? "YES (unexpected!)" : "NO (correct)") << "\n";
 
     return 0;

@@ -60,7 +60,7 @@ inline std::optional<ArbitrageCycle> detect_fx_arbitrage(
         for (const auto& e : edges) {
             if (e.rate <= 0.0) continue;
             double w = -std::log(e.rate);              //negative log: lower = better
-            if (dist[e.from] + w < dist[e.to] - 1e-12) {
+            if (dist[e.from] + w < dist[e.to] - 1e-9) {
                 dist[e.to]   = dist[e.from] + w;
                 pred[e.to]   = e.from;
                 last_updated = e.to;
@@ -94,6 +94,9 @@ inline std::optional<ArbitrageCycle> detect_fx_arbitrage(
                 break;
             }
     }
+
+    //discard numerical noise
+    if (log_profit < 1e-8) return std::nullopt;
 
     return ArbitrageCycle{ cycle, log_profit, std::exp(log_profit) };
 }
